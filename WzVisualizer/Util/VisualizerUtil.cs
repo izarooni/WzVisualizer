@@ -242,7 +242,7 @@ namespace WzVisualizer.Util {
                         }
 
                         image = DuplicateBitmap(image);
-                        dv.GridView.Rows.Add(itemId, image, name, properties.Substring(0, Math.Min(properties.Length, 50)));
+                        dv.GridView.Rows.Add(itemId, image, name, properties);
                         dv.Data.Add(new BinData(itemId, image, name, properties));
                     }
                 }
@@ -431,7 +431,7 @@ namespace WzVisualizer.Util {
                 image = null;
             }
             image = DuplicateBitmap(image);
-            grid.Rows.Add(id, image, name, properties.Substring(0, Math.Min(properties.Length, 50)));
+            grid.Rows.Add(id, image, name, properties);
             ((DataViewport)grid.Parent).Data.Add(new BinData(id, image, name, properties));
 
         }

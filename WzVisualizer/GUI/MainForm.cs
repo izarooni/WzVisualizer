@@ -20,6 +20,8 @@ namespace WzVisualizer.GUI {
         public MainForm() {
             InitializeComponent();
 
+            AutoCopyToggle.Checked = (bool)Settings.Default["AutoCopy"];
+
             AddOwnedForm(SearchForm);
             SearchForm.Location = new Point(Right - SearchForm.Width - 5, Top + SearchForm.Height / 2);
             LocationChanged += (o, args) => SearchForm.Location = new Point(Right - SearchForm.Width - 5, Top + SearchForm.Height / 2);
@@ -70,6 +72,7 @@ namespace WzVisualizer.GUI {
         }
 
         private void LoadWzData() {
+            StatusMessage.Text = "Loading...";
             if (LoadAll) {
                 for (var i = 0; i < MainTabControl.TabCount; i++) {
                     MainTabControl.SelectedIndex = i;
@@ -78,6 +81,7 @@ namespace WzVisualizer.GUI {
                 SaveBinary(true);
             } else {
                 VisualizerUtil.ProcessTab(MainTabControl.SelectedIndex, this);
+                StatusMessage.Text = "Finished loading.";
             }
         }
 
@@ -212,7 +216,8 @@ namespace WzVisualizer.GUI {
         /// <summary>
         /// Update the Window's clipboard when a cell is selected
         /// </summary>
-        private static void Grid_RowStateChanged(object sender, DataGridViewCellStateChangedEventArgs e) {
+        private void Grid_RowStateChanged(object sender, DataGridViewCellStateChangedEventArgs e) {
+            if (!AutoCopyToggle.Checked) return;
             try {
                 switch (e.Cell.Value) {
                     case int i:
@@ -256,16 +261,33 @@ namespace WzVisualizer.GUI {
                 case 3:
                     _viewer.SetProperties((string)((DataGridView)sender).SelectedCells[0].Value);
                     if (!_viewer.Visible) {
-                        _viewer.Height = Height;
                         _viewer.StartPosition = FormStartPosition.Manual;
-
-                        _viewer.Left = Right;
-                        _viewer.Top = Top;
+                        _viewer.Bounds = GetViewerBounds();
                     }
                     _viewer.Show();
                     _viewer.BringToFront();
                     break;
             }
+        }
+
+        /// <summary>
+        /// Place the PropertiesViewer beside the main form (right side preferred, then left),
+        /// clamped to the working area of the screen the main form is on
+        /// </summary>
+        private Rectangle GetViewerBounds() {
+            var area = Screen.FromControl(this).WorkingArea;
+            var bounds = Bounds;
+            int width = Math.Min(_viewer.Width, area.Width);
+            int height = Math.Min(bounds.Height, area.Height);
+
+            int left;
+            if (bounds.Right + width <= area.Right) left = bounds.Right;
+            else if (bounds.Left - width >= area.Left) left = bounds.Left - width;
+            else left = area.Right - width; // no room on either side; overlap the main form
+
+            int top = Math.Max(area.Top, Math.Min(bounds.Top, area.Bottom - height));
+            left = Math.Max(area.Left, Math.Min(left, area.Right - width));
+            return new Rectangle(left, top, width, height);
         }
 
         private void MainForm_Load(object sender, EventArgs e) {
@@ -316,6 +338,7 @@ namespace WzVisualizer.GUI {
             ExportPictures();
         }
         private void OnShowSearchForm(object sender, EventArgs e) {
+            SearchForm.StartPosition = FormStartPosition.CenterParent;
             SearchForm.Show();
         }
 
@@ -325,6 +348,11 @@ namespace WzVisualizer.GUI {
 
         private void exportTocsvToolStripMenuItem_Click(object sender, EventArgs e) {
             BinaryDataUtil.ExportCSV(GetCurrentTabPage(), GetCurrentTabPage().Text);
+        }
+
+        private void AutoCopyToggle_CheckedChanged(object sender, EventArgs e) {
+            Settings.Default["AutoCopy"] = AutoCopyToggle.Checked;
+            Settings.Default.Save();
         }
     }
 }

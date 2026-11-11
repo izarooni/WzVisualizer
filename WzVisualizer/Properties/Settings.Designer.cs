@@ -46,5 +46,17 @@ namespace WzVisualizer.Properties {
                 this["MapleVersion"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool AutoCopy {
+            get {
+                return ((bool)(this["AutoCopy"]));
+            }
+            set {
+                this["AutoCopy"] = value;
+            }
+        }
     }
 }
